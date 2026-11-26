@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Administrativo · AGÊNCIA EB | Gestão de Leads &amp; Atendimento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="/img/logo-eb.png" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+
+  <!-- ======================================================================
+       VIEW 1: LOGIN SCREEN
+       ====================================================================== -->
+  <section id="login-view" class="login-view">
+    <div class="login-container">
+      <div class="login-brand-panel">
+        <a href="/" class="login-back-site">← Voltar para a Landing Page</a>
+        <div class="login-brand-content">
+          <img src="/img/logo-eb.png" alt="Logo Agência EB" class="login-logo" />
+          <span class="login-eyebrow">AGÊNCIA EB · ASSESSORIA DE MARKETING</span>
+          <h1>Gestão de Leads &amp; Posicionamento <em>Estratégico.</em></h1>
+          <p>
+            Consulte solicitações de atendimento em tempo real, acompanhe notificações enviadas via Resend e inicie o contato direto com cada cliente pelo WhatsApp.
+          </p>
+        </div>
+        <div class="login-brand-footer">
+          <span>SISTEMA INTERNO · EMILLY BRITO</span>
+        </div>
+      </div>
+
+      <div class="login-form-panel">
+        <div class="login-card">
+          <span class="card-index">ACESSO RESTRITO</span>
+          <h2>Entrar no Painel</h2>
+          <p class="login-sub">Acesse com suas credenciais de administrador da Agência EB.</p>
+
+          <div id="first-login-banner" class="first-login-banner" hidden>
+            <strong>Primeiro Acesso Habilitado</strong>
+            <p>Entre com <code>admin@agenciaeb.com</code> (senha inicial: <code>admin123</code>). Após entrar, você poderá alterar seu e-mail e definir sua nova senha em <em>Conta &amp; Configurações</em>.</p>
+          </div>
+
+          <form id="login-form" class="admin-form" novalidate>
+            <div class="field">
+              <label for="login-email">E-mail do Administrador</label>
+              <input type="email" id="login-email" name="email" value="admin@agenciaeb.com" placeholder="admin@agenciaeb.com" required />
+            </div>
+
+            <div class="field">
+              <label for="login-password">Senha</label>
+              <input type="password" id="login-password" name="password" value="admin123" placeholder="••••••••" required />
+            </div>
+
+            <div id="login-error" class="alert alert-error" hidden></div>
+
+            <button type="submit" id="login-submit-btn" class="btn btn-primary full-width">
+              <span>ACESSAR PAINEL ADMINISTRATIVO</span>
+              <span>↗</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       VIEW 2: ADMIN DASHBOARD (COM MENU EXPANSÍVEL)
+       ====================================================================== -->
+  <div id="dashboard-view" class="dashboard-view" hidden>
+
+    <!-- Fixed Compact Top Header with Expandable Menu Trigger -->
+    <header class="admin-topbar-header">
+      <div class="admin-header-inner">
+        <div class="admin-header-left">
+          <button
+            type="button"
+            id="menu-drawer-toggle"
+            class="menu-drawer-toggle"
+            aria-label="Abrir menu de navegação"
+            aria-expanded="false"
+          >
+            <span class="hamburger-lines" aria-hidden="true">
+              <span></span>
+              <span></span>
+            </span>
+            <span class="menu-toggle-label">Menu</span>
+          </button>
+
+          <div class="header-brand-inline">
+            <img src="/img/logo-eb.png" alt="Agência EB" class="header-mini-logo" />
+            <div class="header-brand-text">
+              <b>AGÊNCIA EB</b>
+              <small>Painel de Leads</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-header-right">
+          <a href="/" target="_blank" class="header-quick-link">Ver Landing Page ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Backdrop for Expandable Drawer Menu -->
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+    <!-- Expandable Drawer Menu (Menu Expansível) -->
+    <aside id="sidebar-drawer" class="sidebar-drawer" aria-hidden="true">
+      <div class="sidebar-top">
+        <div class="sidebar-brand-row">
+          <div class="sidebar-brand">
+            <img src="/img/logo-eb.png" alt="Agência EB" class="sidebar-logo" />
+            <div>
+              <b>AGÊNCIA EB</b>
+              <small>Painel de Leads</small>
+            </div>
+          </div>
+          <button type="button" id="menu-drawer-close" class="drawer-close-btn" aria-label="Fechar menu">✕</button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Menu do painel">
+          <button type="button" class="nav-tab active" data-tab="leads">
+            <span class="tab-index">01</span>
+            <span>Leads &amp; WhatsApp</span>
+            <span id="nav-leads-badge" class="tab-badge">0</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-tab="notifications">
+            <span class="tab-index">02</span>
+            <span>Notificações Resend</span>
+            <span id="nav-notif-badge" class="tab-badge">0</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-tab="settings">
+            <span class="tab-index">03</span>
+            <span>Conta &amp; Configurações</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="admin-profile-mini">
+          <span class="profile-label">CONECTADO COMO</span>
+          <strong id="sidebar-admin-name">Emilly Brito · Agência EB</strong>
+          <small id="sidebar-admin-email">admin@agenciaeb.com</small>
+        </div>
+
+        <div class="sidebar-actions">
+          <a href="/" target="_blank" class="btn-outline-light">Ver Landing Page ↗</a>
+          <button type="button" id="logout-btn" class="btn-logout">Encerrar sessão</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <!-- Page Subheader -->
+      <header class="topbar">
+        <div>
+          <span class="topbar-eyebrow">ASSESSORIA DE MARKETING · GESTÃO DE ATENDIMENTO</span>
+          <h1 id="topbar-title">Central de Leads &amp; Atendimento</h1>
+        </div>
+
+        <div class="topbar-right">
+          <div id="first-login-alert-pill" class="first-login-pill" hidden>
+            <span>Primeiro login ativo: personalize seu e-mail e senha</span>
+            <button type="button" id="go-to-security-btn">Alterar agora →</button>
+          </div>
+          <button type="button" id="refresh-data-btn" class="btn btn-secondary">
+            <span>Atualizar Dados</span>
+            <span>↻</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================================================================
+           TAB 1: LEADS & WHATSAPP SHORTCUT
+           ================================================================== -->
+      <section id="tab-leads" class="tab-panel">
+        <!-- KPI Strip -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">TOTAL DE LEADS</span>
+            <strong id="kpi-total" class="kpi-value">0</strong>
+            <small id="kpi-week">0 nos últimos 7 dias</small>
+          </article>
+
+          <article class="kpi-card kpi-highlight">
+            <span class="kpi-label">NOVOS (AGUARDANDO)</span>
+            <strong id="kpi-novos" class="kpi-value">0</strong>
+            <small>Prontos para abordagem no WhatsApp</small>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">EM ATENDIMENTO</span>
+            <strong id="kpi-atendimento" class="kpi-value">0</strong>
+            <small>Conversa iniciada pela equipe</small>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">QUALIFICADOS &amp; FECHADOS</span>
+            <strong id="kpi-convertidos" class="kpi-value">0</strong>
+            <small>Clientes qualificados / convertidos</small>
+          </article>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar">
+          <div class="search-wrap">
+            <input type="search" id="filter-search" placeholder="Buscar por nome, clínica/empresa, WhatsApp ou e-mail..." />
+          </div>
+
+          <div class="filter-selects">
+            <select id="filter-status" aria-label="Filtrar por status">
+              <option value="todos">Todos os status</option>
+              <option value="novo">Novos (Aguardando contato)</option>
+              <option value="em_atendimento">Em atendimento</option>
+              <option value="qualificado">Qualificados</option>
+              <option value="convertido">Convertidos (Clientes)</option>
+              <option value="arquivado">Arquivados</option>
+            </select>
+
+            <select id="filter-segment" aria-label="Filtrar por segmento">
+              <option value="todos">Todos os segmentos</option>
+              <option value="Profissionais da saúde">Profissionais da saúde</option>
+              <option value="Profissionais liberais">Profissionais liberais</option>
+              <option value="Empresas e negócios">Empresas e negócios</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Leads List / Table -->
+        <div class="leads-panel">
+          <div id="leads-empty" class="empty-state" hidden>
+            <span class="empty-index">SEM REGISTROS NO FILTRO ATUAL</span>
+            <h3>Nenhum lead encontrado.</h3>
+            <p>Quando visitantes preencherem o formulário de atendimento na Landing Page, eles aparecerão aqui instantaneamente com atalho direto para o WhatsApp.</p>
+          </div>
+
+          <div id="leads-list" class="leads-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           TAB 2: NOTIFICAÇÕES RESEND
+           ================================================================== -->
+      <section id="tab-notifications" class="tab-panel" hidden>
+        <div class="panel-header-row">
+          <div>
+            <span class="card-index">INTEGRAÇÃO RESEND &amp; ALERTAS</span>
+            <h2>Histórico de Notificações</h2>
+            <p class="panel-sub">Registro de todas as comunicações entre o sistema de captura da Landing Page e a administração da Agência EB.</p>
+          </div>
+          <button type="button" id="mark-all-read-btn" class="btn btn-secondary">
+            <span>Marcar todas como lidas</span>
+            <span>✓</span>
+          </button>
+        </div>
+
+        <div id="notifications-list" class="notifications-list"></div>
+      </section>
+
+      <!-- ==================================================================
+           TAB 3: CONTA & CONFIGURAÇÕES (TROCA DE E-MAIL, SENHA & RESEND)
+           ================================================================== -->
+      <section id="tab-settings" class="tab-panel" hidden>
+        <div class="settings-grid">
+          <!-- Card 1: Credenciais de Acesso (E-mail e Senha) -->
+          <div class="settings-card">
+            <span class="card-index">SEGURANÇA &amp; ACESSO DO ADMIN</span>
+            <h3>Alterar E-mail e Senha</h3>
+            <p class="panel-sub">
+              O primeiro acesso foi configurado com <code>admin@agenciaeb.com</code>. Personalize abaixo seu e-mail definitivo de administrador e sua nova senha.
+            </p>
+
+            <form id="credentials-form" class="admin-form">
+              <div class="field">
+                <label for="set-name">Nome de Exibição</label>
+                <input type="text" id="set-name" name="name" placeholder="Emilly Brito · Diretoria EB" required />
+              </div>
+
+              <div class="field">
+                <label for="set-email">E-mail de Login do Admin *</label>
+                <input type="email" id="set-email" name="email" placeholder="emilly@agenciaeb.com" required />
+              </div>
+
+              <div class="field">
+                <label for="set-current-password">Senha Atual (opcional no 1º acesso)</label>
+                <input type="password" id="set-current-password" name="currentPassword" placeholder="Informe sua senha atual" />
+              </div>
+
+              <div class="field">
+                <label for="set-new-password">Nova Senha (deixe em branco para manter a atual)</label>
+                <input type="password" id="set-new-password" name="newPassword" placeholder="Digite a nova senha (mín. 4 caracteres)" />
+              </div>
+
+              <div id="credentials-feedback" class="alert" hidden></div>
+
+              <button type="submit" class="btn btn-primary full-width">
+                <span>SALVAR NOVAS CREDENCIAIS</span>
+                <span>↗</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Card 2: Configuração de WhatsApp & Resend -->
+          <div class="settings-card">
+            <span class="card-index">COMUNICAÇÃO WHATSAPP &amp; RESEND</span>
+            <h3>Atalho WhatsApp &amp; Notificações</h3>
+            <p class="panel-sub">
+              Configure o template da mensagem enviada ao clicar no botão de WhatsApp de um lead e os parâmetros de disparo de e-mail via <strong>Resend</strong>.
+            </p>
+
+            <form id="communication-form" class="admin-form">
+              <div class="field">
+                <label for="set-agency-wa">WhatsApp Oficial da Agência EB (com DDI 55 + DDD)</label>
+                <input type="text" id="set-agency-wa" name="agency_whatsapp" placeholder="5511999999999" />
+              </div>
+
+              <div class="field">
+                <label for="set-wa-template">Mensagem Padrão de Abordagem no WhatsApp</label>
+                <textarea id="set-wa-template" name="whatsapp_template" rows="4"></textarea>
+                <small class="field-hint">Variáveis disponíveis: <code>{nome}</code>, <code>{empresa}</code>, <code>{segmento}</code>, <code>{servico}</code></small>
+              </div>
+
+              <div class="field">
+                <label for="set-notif-email">E-mail Destinatário das Notificações de Leads</label>
+                <input type="email" id="set-notif-email" name="notification_email" placeholder="admin@agenciaeb.com" />
+              </div>
+
+              <div class="field">
+                <label for="set-resend-key">Chave de API do Resend (<code>RESEND_API_KEY</code>)</label>
+                <input type="password" id="set-resend-key" name="resend_api_key" placeholder="re_123456789..." />
+                <small id="resend-key-status" class="field-hint">Configure sua chave da API Resend para disparos externos por e-mail.</small>
+              </div>
+
+              <div class="field">
+                <label for="set-resend-from">Remetente Resend (From)</label>
+                <input type="text" id="set-resend-from" name="resend_from_email" placeholder="Agência EB <onboarding@resend.dev>" />
+              </div>
+
+              <div id="comm-feedback" class="alert" hidden></div>
+
+              <button type="submit" class="btn btn-primary full-width">
+                <span>SALVAR CONFIGURAÇÕES DE COMUNICAÇÃO</span>
+                <span>↗</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       LEAD DETAIL & NOTES MODAL
+       ====================================================================== -->
+  <div id="lead-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="modal-lead-segment" class="card-index">SEGMENTO</span>
+          <h3 id="modal-lead-name">Nome do Lead</h3>
+        </div>
+        <button type="button" id="modal-close-btn" class="modal-close" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-info-grid">
+          <div>
+            <span class="info-label">WHATSAPP</span>
+            <strong id="modal-lead-phone">—</strong>
+          </div>
+          <div>
+            <span class="info-label">E-MAIL</span>
+            <strong id="modal-lead-email">—</strong>
+          </div>
+          <div>
+            <span class="info-label">CLÍNICA / EMPRESA</span>
+            <strong id="modal-lead-company">—</strong>
+          </div>
+          <div>
+            <span class="info-label">INTERESSE PRINCIPAL</span>
+            <strong id="modal-lead-service">—</strong>
+          </div>
+        </div>
+
+        <div class="modal-objective-box">
+          <span class="info-label">OBJETIVOS RELATADOS PELO CLIENTE</span>
+          <p id="modal-lead-objective">—</p>
+        </div>
+
+        <div class="field">
+          <label for="modal-lead-status">Status no Funil de Atendimento</label>
+          <select id="modal-lead-status">
+            <option value="novo">Novo (Aguardando contato)</option>
+            <option value="em_atendimento">Em atendimento</option>
+            <option value="qualificado">Qualificado</option>
+            <option value="convertido">Convertido (Cliente EB)</option>
+            <option value="arquivado">Arquivado</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="modal-lead-notes">Anotações Internas da Equipe EB</label>
+          <textarea id="modal-lead-notes" rows="3" placeholder="Registre observações sobre o diagnóstico, reunião ou próximos passos..."></textarea>
+        </div>
+
+        <div id="modal-feedback" class="alert" hidden></div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-footer-left">
+          <button type="button" id="modal-resend-btn" class="btn btn-secondary">
+            <span>Disparar Resend</span>
+            <span>✉</span>
+          </button>
+          <button type="button" id="modal-delete-btn" class="btn btn-danger">
+            <span>Excluir</span>
+          </button>
+        </div>
+
+        <div class="modal-footer-right">
+          <a id="modal-wa-btn" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            <span>CHAMAR NO WHATSAPP</span>
+            <span>↗</span>
+          </a>
+          <button type="button" id="modal-save-btn" class="btn btn-primary">
+            <span>SALVAR ALTERAÇÕES</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
