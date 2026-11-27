@@ -6,7 +6,7 @@ const { Resend } = require('resend');
 require('dotenv').config();
 
 const { pool, initDatabase, hashPassword, verifyPassword } = require('./db');
-const { buildReportHtml, generatePdfFromUrl } = require('./pdfReport');
+const { buildClientFormPdfHtml, generatePdfFromUrl } = require('./pdfReport');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -126,11 +126,14 @@ function buildWhatsAppUrl(lead, templateStr) {
 function qualifyCommercialLead({ services, objective, currentMarketing, startTimeline, budgetRange }) {
   const isUrgent = (startTimeline === 'Imediatamente.' || startTimeline === 'Nos próximos 30 dias.');
   const isHighBudget = (
+    budgetRange === 'De R$ 500 a R$ 1.500' ||
+    budgetRange === 'De R$ 1.500 a R$ 4.000' ||
+    budgetRange === 'Acima de R$ 4.000' ||
     budgetRange === 'De R$ 3.000 a R$ 6.000' ||
     budgetRange === 'De R$ 6.000 a R$ 12.000' ||
     budgetRange === 'Acima de R$ 12.000'
   );
-  const isLowBudget = (budgetRange === 'Até R$ 3.000');
+  const isLowBudget = (budgetRange === 'Até R$ 500' || budgetRange === 'Até R$ 3.000');
   const isUndecidedBudget = (budgetRange === 'Preciso conhecer as soluções e propostas antes de definir.');
   const isUndecidedTimeline = (startTimeline === 'Ainda estou avaliando possibilidades.');
 
@@ -813,21 +816,51 @@ app.get('/api/leads', requireAuth, async (req, res) => {
   }
 });
 
-// Admin endpoint: Generate & Stream Official PDF Report (Dossiê Executivo de Leads)
-app.get('/api/leads/export/pdf', async (req, res) => {
+// Helper to select a target lead for PDF generation
+async function resolveTargetLead(requestedId) {
+  const { rows: leads } = await pool.query('SELECT * FROM eb_leads ORDER BY created_at DESC');
+  if (leads.length === 0) return { targetLead: null, allLeads: [] };
+
+  let targetLead = null;
+  if (requestedId) {
+    targetLead = leads.find((l) => l.id === Number(requestedId));
+  }
+  if (!targetLead) {
+    // Prefer a lead from the commercial qualification form with complete answers
+    targetLead =
+      leads.find((l) => l.classification === 'Prioritário' && l.source === 'Formulário de Qualificação Comercial') ||
+      leads.find((l) => l.source === 'Formulário de Qualificação Comercial') ||
+      leads[0];
+  }
+  return { targetLead, allLeads: leads };
+}
+
+// Admin endpoint: Generate & Stream Official Client Form PDF (Capa + Contracapa com Índice + Respostas)
+async function handleExportClientPdf(req, res) {
   try {
+    const requestedId = req.params.id || req.query.id;
+    const { targetLead } = await resolveTargetLead(requestedId);
+    if (!targetLead) {
+      return res.status(404).json({ error: 'Nenhum cliente encontrado para geração do PDF.' });
+    }
+
     const tempDir = path.join(__dirname, 'scratch');
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
-    const tempPdf = path.join(tempDir, `dossie-leads-eb-${Date.now()}.pdf`);
-    const printUrl = `http://localhost:${PORT}/admin/relatorio-print`;
+    const tempPdf = path.join(tempDir, `formulario-cliente-${targetLead.id}-${Date.now()}.pdf`);
+    const printUrl = `http://localhost:${PORT}/admin/relatorio-print/${targetLead.id}`;
 
     await generatePdfFromUrl(printUrl, tempPdf);
 
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const slugName = String(targetLead.name || 'Cliente')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="Dossie-Executivo-Leads-Agencia-EB-${dateStr}.pdf"`);
+    res.setHeader('Content-Disposition', `attachment; filename="Formulario-Atendimento-${slugName}-Agencia-EB.pdf"`);
 
     const fileStream = fs.createReadStream(tempPdf);
     fileStream.pipe(res);
@@ -838,28 +871,46 @@ app.get('/api/leads/export/pdf', async (req, res) => {
     });
   } catch (err) {
     console.error('[Export PDF Error]', err);
-    return res.status(500).json({ error: 'Erro ao gerar Dossiê PDF da Agência EB: ' + err.message });
+    return res.status(500).json({ error: 'Erro ao gerar PDF do cliente: ' + err.message });
   }
-});
+}
 
-// Admin Route: Interactive Dossier Report View (HTML/Print ready with topbar)
-app.get('/admin/relatorio', async (req, res) => {
+app.get('/api/leads/export/pdf', handleExportClientPdf);
+app.get('/api/leads/:id/pdf', handleExportClientPdf);
+
+// Admin Route: Interactive Client Form PDF Preview (Capa + Contracapa com Índice + Respostas)
+async function handleRelatorioPreview(req, res) {
   try {
-    const { rows: leads } = await pool.query('SELECT * FROM eb_leads ORDER BY created_at DESC');
+    const requestedId = req.params.id || req.query.id;
+    const { targetLead, allLeads } = await resolveTargetLead(requestedId);
+    if (!targetLead) {
+      return res.status(404).send('Nenhum formulário preenchido encontrado.');
+    }
+
     const { rows: admins } = await pool.query('SELECT * FROM eb_admins ORDER BY id ASC LIMIT 1');
     const admin = admins[0] || {};
-    let html = buildReportHtml(leads, admin);
+    let html = buildClientFormPdfHtml(targetLead, admin);
+
+    const optionsHtml = allLeads
+      .map(
+        (l) =>
+          `<option value="${l.id}" ${l.id === targetLead.id ? 'selected' : ''}>#${String(l.id).padStart(3, '0')} · ${l.name} (${l.company || l.segment})</option>`
+      )
+      .join('');
 
     const toolbar = `
-      <div class="report-screen-bar" style="position:sticky;top:0;z-index:999;background:#111010;color:#F6EBDA;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #352019;box-shadow:0 4px 16px rgba(0,0,0,0.25);">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <strong style="font-family:'Lora',serif;font-size:14px;letter-spacing:0.04em;color:#FFFFFF;">Dossiê Executivo de Leads · Agência EB</strong>
-          <span style="font-size:10px;background:#352019;color:#D4B996;padding:3px 8px;border-radius:2px;font-family:'Poppins',sans-serif;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">PDF Diagramado</span>
+      <div class="report-screen-bar" style="position:sticky;top:0;z-index:999;background:#111010;color:#F6EBDA;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #352019;box-shadow:0 4px 16px rgba(0,0,0,0.35);">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <strong style="font-family:'Lora',serif;font-size:14px;letter-spacing:0.03em;color:#FFFFFF;">PDF do Formulário · ${targetLead.name}</strong>
+          <span style="font-size:9.5px;background:#352019;color:#D4B996;padding:3px 9px;border:1px solid rgba(212,185,150,0.3);font-family:'Poppins',sans-serif;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;">CAPA + ÍNDICE + RESPOSTAS</span>
+          <select onchange="window.location.href='/admin/relatorio/' + this.value" style="background:#1C1918;color:#F7F5F2;border:1px solid rgba(212,185,150,0.35);padding:6px 10px;font-size:11px;font-family:'Montserrat',sans-serif;cursor:pointer;">
+            ${optionsHtml}
+          </select>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <button onclick="window.print()" style="background:#352019;color:#F6EBDA;border:1px solid #D4B996;padding:8px 16px;font-size:11px;letter-spacing:0.08em;font-weight:600;text-transform:uppercase;cursor:pointer;font-family:'Montserrat',sans-serif;">🖨 Imprimir / Salvar PDF</button>
-          <a href="/api/leads/export/pdf" download style="background:#D4B996;color:#111010;text-decoration:none;padding:8px 18px;font-size:11px;letter-spacing:0.08em;font-weight:700;text-transform:uppercase;font-family:'Montserrat',sans-serif;">⬇ Baixar Arquivo PDF</a>
-          <a href="/admin" style="color:rgba(247,245,242,0.7);text-decoration:none;font-size:11px;margin-left:8px;font-family:'Montserrat',sans-serif;">← Voltar ao Painel</a>
+          <a href="/api/leads/${targetLead.id}/pdf" download style="background:#D4B996;color:#111010;text-decoration:none;padding:8px 18px;font-size:11px;letter-spacing:0.08em;font-weight:700;text-transform:uppercase;font-family:'Montserrat',sans-serif;">⬇ Baixar PDF deste Cliente</a>
+          <a href="/admin" style="color:rgba(247,245,242,0.75);text-decoration:none;font-size:11px;margin-left:8px;font-family:'Montserrat',sans-serif;">← Painel Admin</a>
         </div>
       </div>
       <style>
@@ -874,24 +925,34 @@ app.get('/admin/relatorio', async (req, res) => {
     return res.send(html);
   } catch (err) {
     console.error('[Relatorio View Error]', err);
-    return res.status(500).send('Erro ao renderizar relatório.');
+    return res.status(500).send('Erro ao renderizar PDF do formulário.');
   }
-});
+}
+
+app.get('/admin/relatorio', handleRelatorioPreview);
+app.get('/admin/relatorio/:id', handleRelatorioPreview);
 
 // Admin Route: Clean print version (without screen toolbar, used for headless PDF compiler)
-app.get('/admin/relatorio-print', async (req, res) => {
+async function handleRelatorioPrint(req, res) {
   try {
-    const { rows: leads } = await pool.query('SELECT * FROM eb_leads ORDER BY created_at DESC');
+    const requestedId = req.params.id || req.query.id;
+    const { targetLead } = await resolveTargetLead(requestedId);
+    if (!targetLead) {
+      return res.status(404).send('Lead não encontrado.');
+    }
     const { rows: admins } = await pool.query('SELECT * FROM eb_admins ORDER BY id ASC LIMIT 1');
     const admin = admins[0] || {};
-    const html = buildReportHtml(leads, admin);
+    const html = buildClientFormPdfHtml(targetLead, admin);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.send(html);
   } catch (err) {
     console.error('[Relatorio Print Error]', err);
     return res.status(500).send('Erro ao preparar visualização de impressão.');
   }
-});
+}
+
+app.get('/admin/relatorio-print', handleRelatorioPrint);
+app.get('/admin/relatorio-print/:id', handleRelatorioPrint);
 
 // Admin endpoint: Update lead status, notes, or mark WhatsApp click
 app.patch('/api/leads/:id', requireAuth, async (req, res) => {

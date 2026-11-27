@@ -291,6 +291,14 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>WHATSAPP</span>
             <span>↗</span>
           </a>
+          <a
+            href="/admin/relatorio/${lead.id}"
+            target="_blank"
+            class="btn btn-secondary"
+            title="Abrir PDF das respostas do cliente (Capa + Contracapa com Índice + Respostas)"
+          >
+            <span>📄 PDF do Cliente</span>
+          </a>
           <button type="button" class="btn btn-secondary js-open-lead" data-id="${lead.id}">
             <span>Ver Diagnóstico</span>
           </button>
@@ -440,6 +448,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-lead-status').value = lead.status || 'novo';
     document.getElementById('modal-lead-notes').value = lead.notes || '';
     document.getElementById('modal-wa-btn').href = lead.whatsapp_url;
+    const modalPdfBtn = document.getElementById('modal-pdf-btn');
+    if (modalPdfBtn) {
+      modalPdfBtn.href = `/admin/relatorio/${lead.id}`;
+    }
 
     const fb = document.getElementById('modal-feedback');
     if (fb) fb.hidden = true;
