@@ -120,41 +120,14 @@ body {
 }
 
 .profile-logo-wrap {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 18px 28px;
   margin: 0 auto 20px;
-  border: 1px solid var(--eb-line-strong);
-  background-color: rgba(53, 32, 25, 0.35);
-}
-
-/* Corner L-accents on logo frame */
-.profile-logo-wrap::before,
-.profile-logo-wrap::after {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-color: var(--eb-champagne);
-  border-style: solid;
-}
-
-.profile-logo-wrap::before {
-  top: -1px;
-  left: -1px;
-  border-width: 2px 0 0 2px;
-}
-
-.profile-logo-wrap::after {
-  bottom: -1px;
-  right: -1px;
-  border-width: 0 2px 2px 0;
 }
 
 .profile-main-logo {
-  height: 58px;
+  height: 68px;
   width: auto;
   object-fit: contain;
   display: block;
