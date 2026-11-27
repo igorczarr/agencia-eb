@@ -582,14 +582,16 @@ h3 em {
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
 }
 
-.button-primary {
+.button-primary,
+.button-dark {
   background-color: var(--primary);
   color: var(--background);
   border-color: var(--primary);
   box-shadow: 0 12px 28px rgba(53, 32, 25, 0.18);
 }
 
-.button-primary:hover {
+.button-primary:hover,
+.button-dark:hover {
   background-color: var(--text);
   border-color: var(--text);
   box-shadow: 0 16px 36px rgba(17, 16, 16, 0.25);
