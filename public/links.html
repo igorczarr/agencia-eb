@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agência EB · Links Oficiais | Assessoria de Marketing</title>
+  <meta name="description" content="Canais oficiais da Agência EB — Assessoria de Marketing por Emilly Brito. Atendimento via WhatsApp, Portfólio e Site Oficial." />
+  <link rel="icon" type="image/png" href="/img/logo-eb.png" />
+
+  <!-- Google Fonts: Lora + Montserrat + Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/css/links.css" />
+</head>
+<body>
+
+  <div class="links-bg-photo" aria-hidden="true"></div>
+  <div class="links-bg" aria-hidden="true"></div>
+  <div class="links-frame-lines" aria-hidden="true"></div>
+
+  <main class="links-stage">
+    <div class="links-container">
+
+      <!-- ==================================================================
+           PERFIL & IDENTIDADE DA MARCA
+           ================================================================== -->
+      <header class="links-profile">
+        <div class="profile-avatar-wrap">
+          <img src="/img/emily.jpeg" alt="Emilly Brito · Fundadora da Agência EB" class="profile-avatar-img" />
+          <div class="profile-monogram-badge" title="Agência EB">
+            <img src="/img/logo-eb.png" alt="Monograma EB" />
+          </div>
+        </div>
+
+        <div class="profile-eyebrow">
+          <span class="status-dot"></span>
+          <span>AGÊNCIA EB · ASSESSORIA DE MARKETING</span>
+        </div>
+
+        <h1 class="profile-title">Sua imagem profissional <em>à altura.</em></h1>
+
+        <p class="profile-bio">
+          Estratégia, posicionamento, direção visual e comunicação para marcas e profissionais que desejam transmitir credibilidade e conquistar o público certo.
+        </p>
+      </header>
+
+      <!-- ==================================================================
+           OS 3 LINKS PRINCIPAIS (WHATSAPP · PORTFÓLIO · LANDING PAGE)
+           ================================================================== -->
+      <nav class="links-stack" aria-label="Canais oficiais da Agência EB">
+
+        <!-- 1. WHATSAPP DIRETO -->
+        <a
+          id="link-whatsapp"
+          href="https://wa.me/559581060221?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20links%20da%20Ag%C3%AAncia%20EB%20e%20gostaria%20de%20solicitar%20um%20atendimento."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link-card link-card-featured"
+        >
+          <div class="link-card-content">
+            <div class="link-card-meta">
+              <span class="link-card-index">01 · ATENDIMENTO DIRETO</span>
+            </div>
+            <h2 class="link-card-title">Falar no WhatsApp</h2>
+            <p class="link-card-desc">
+              Inicie uma conversa direta com nossa equipe · <strong id="wa-display">(95) 8106-0221</strong>
+            </p>
+          </div>
+          <div class="link-card-action" aria-hidden="true">↗</div>
+        </a>
+
+        <!-- 2. PORTFÓLIO -->
+        <a
+          id="link-portfolio"
+          href="/#servicos"
+          class="link-card"
+        >
+          <div class="link-card-content">
+            <div class="link-card-meta">
+              <span class="link-card-index">02 · DIREÇÃO VISUAL &amp; PROJETOS</span>
+            </div>
+            <h2 class="link-card-title">Nosso Portfólio &amp; Soluções</h2>
+            <p class="link-card-desc">
+              Conheça nossas entregas em identidade visual, fotografia, audiovisual e posicionamento
+            </p>
+          </div>
+          <div class="link-card-action" aria-hidden="true">↗</div>
+        </a>
+
+        <!-- 3. LANDING PAGE -->
+        <a
+          id="link-landing"
+          href="/"
+          class="link-card"
+        >
+          <div class="link-card-content">
+            <div class="link-card-meta">
+              <span class="link-card-index">03 · SITE INSTITUCIONAL</span>
+            </div>
+            <h2 class="link-card-title">Landing Page Oficial · Agência EB</h2>
+            <p class="link-card-desc">
+              Explore nossa metodologia completa, diferenciais e solicite um diagnóstico da sua marca
+            </p>
+          </div>
+          <div class="link-card-action" aria-hidden="true">↗</div>
+        </a>
+
+      </nav>
+
+      <!-- Atalho complementar discreto para o Formulário de Qualificação -->
+      <div class="links-secondary-bar">
+        <a href="/formulario" class="secondary-form-link">
+          <span>Preencher Formulário de Qualificação Comercial</span>
+          <span>→</span>
+        </a>
+      </div>
+
+    </div>
+
+    <!-- ==================================================================
+         RODAPÉ MINIMALISTA
+         ================================================================== -->
+    <footer class="links-footer">
+      <img src="/img/logo-eb.png" alt="Agência EB" class="links-footer-logo" />
+      <span>© <span id="year">2026</span> AGÊNCIA EB · POR EMILLY BRITO</span>
+    </footer>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const yearEl = document.getElementById('year');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      // Mouse-tracking radial spotlight on cards
+      document.querySelectorAll('.link-card').forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        });
+      });
+
+      function formatDisplayPhone(digits) {
+        let local = String(digits || '').replace(/\D/g, '');
+        if (local.startsWith('55') && local.length >= 12) local = local.slice(2);
+        if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+        if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+        return '(95) 8106-0221';
+      }
+
+      // Sync WhatsApp number and Portfolio link with server configuration
+      fetch('/api/public/config')
+        .then((r) => r.json())
+        .then((data) => {
+          if (data && data.agencyWhatsapp) {
+            const clean = String(data.agencyWhatsapp).replace(/\D/g, '') || '559581060221';
+            const waLink = document.getElementById('link-whatsapp');
+            const waDisplay = document.getElementById('wa-display');
+            const msg = 'Olá! Vim pela página de links da Agência EB e gostaria de solicitar um atendimento.';
+            if (waLink) waLink.href = `https://wa.me/${clean}?text=${encodeURIComponent(msg)}`;
+            if (waDisplay) waDisplay.textContent = formatDisplayPhone(clean);
+          }
+          if (data && data.portfolioUrl) {
+            const portLink = document.getElementById('link-portfolio');
+            if (portLink) {
+              portLink.href = data.portfolioUrl;
+              if (data.portfolioUrl.startsWith('http')) {
+                portLink.target = '_blank';
+                portLink.rel = 'noopener noreferrer';
+              }
+            }
+          }
+        })
+        .catch(() => {});
+    });
+  </script>
+</body>
+</html>

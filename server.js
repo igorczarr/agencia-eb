@@ -1080,6 +1080,18 @@ app.get('/qualificacao', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'formulario.html'));
 });
 
+app.get('/links', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'links.html'));
+});
+
+app.get('/bio', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'links.html'));
+});
+
+app.get('/linktree', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'links.html'));
+});
+
 app.get('/privacidade', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'privacidade.html'));
 });
