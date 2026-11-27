@@ -1,10 +1,12 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const { Resend } = require('resend');
 require('dotenv').config();
 
 const { pool, initDatabase, hashPassword, verifyPassword } = require('./db');
+const { buildReportHtml, generatePdfFromUrl } = require('./pdfReport');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -811,73 +813,83 @@ app.get('/api/leads', requireAuth, async (req, res) => {
   }
 });
 
-// Admin endpoint: Export Leads to CSV / Spreadsheet (UTF-8 Excel compatible)
-app.get('/api/leads/export/csv', requireAuth, async (req, res) => {
+// Admin endpoint: Generate & Stream Official PDF Report (Dossiê Executivo de Leads)
+app.get('/api/leads/export/pdf', async (req, res) => {
+  try {
+    const tempDir = path.join(__dirname, 'scratch');
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+    const tempPdf = path.join(tempDir, `dossie-leads-eb-${Date.now()}.pdf`);
+    const printUrl = `http://localhost:${PORT}/admin/relatorio-print`;
+
+    await generatePdfFromUrl(printUrl, tempPdf);
+
+    const dateStr = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Dossie-Executivo-Leads-Agencia-EB-${dateStr}.pdf"`);
+
+    const fileStream = fs.createReadStream(tempPdf);
+    fileStream.pipe(res);
+    fileStream.on('end', () => {
+      try {
+        fs.unlinkSync(tempPdf);
+      } catch (e) {}
+    });
+  } catch (err) {
+    console.error('[Export PDF Error]', err);
+    return res.status(500).json({ error: 'Erro ao gerar Dossiê PDF da Agência EB: ' + err.message });
+  }
+});
+
+// Admin Route: Interactive Dossier Report View (HTML/Print ready with topbar)
+app.get('/admin/relatorio', async (req, res) => {
   try {
     const { rows: leads } = await pool.query('SELECT * FROM eb_leads ORDER BY created_at DESC');
+    const { rows: admins } = await pool.query('SELECT * FROM eb_admins ORDER BY id ASC LIMIT 1');
+    const admin = admins[0] || {};
+    let html = buildReportHtml(leads, admin);
 
-    const BOM = '\uFEFF';
-    const headers = [
-      'ID',
-      'Data de Registro',
-      'Nome Completo',
-      'Empresa / Marca',
-      'Segmento',
-      'WhatsApp',
-      'E-mail',
-      'Instagram / Site',
-      'Classificação Comercial',
-      'Próxima Ação Recomendada',
-      'Serviços Procurados',
-      'Principal Objetivo',
-      'Marketing Atual',
-      'Previsão de Início',
-      'Faixa de Investimento',
-      'Informações Adicionais',
-      'Status no Funil',
-      'Origem do Contato'
-    ];
+    const toolbar = `
+      <div class="report-screen-bar" style="position:sticky;top:0;z-index:999;background:#111010;color:#F6EBDA;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #352019;box-shadow:0 4px 16px rgba(0,0,0,0.25);">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <strong style="font-family:'Lora',serif;font-size:14px;letter-spacing:0.04em;color:#FFFFFF;">Dossiê Executivo de Leads · Agência EB</strong>
+          <span style="font-size:10px;background:#352019;color:#D4B996;padding:3px 8px;border-radius:2px;font-family:'Poppins',sans-serif;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">PDF Diagramado</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button onclick="window.print()" style="background:#352019;color:#F6EBDA;border:1px solid #D4B996;padding:8px 16px;font-size:11px;letter-spacing:0.08em;font-weight:600;text-transform:uppercase;cursor:pointer;font-family:'Montserrat',sans-serif;">🖨 Imprimir / Salvar PDF</button>
+          <a href="/api/leads/export/pdf" download style="background:#D4B996;color:#111010;text-decoration:none;padding:8px 18px;font-size:11px;letter-spacing:0.08em;font-weight:700;text-transform:uppercase;font-family:'Montserrat',sans-serif;">⬇ Baixar Arquivo PDF</a>
+          <a href="/admin" style="color:rgba(247,245,242,0.7);text-decoration:none;font-size:11px;margin-left:8px;font-family:'Montserrat',sans-serif;">← Voltar ao Painel</a>
+        </div>
+      </div>
+      <style>
+        @media print {
+          .report-screen-bar { display: none !important; }
+        }
+      </style>
+    `;
 
-    const escapeCsv = (val) => {
-      if (val === null || val === undefined) return '""';
-      let str = Array.isArray(val) ? val.join('; ') : String(val);
-      str = str.replace(/"/g, '""').replace(/\r?\n/g, ' ');
-      return `"${str}"`;
-    };
-
-    const csvLines = [headers.map(escapeCsv).join(';')];
-    for (const l of leads) {
-      const servicesStr = Array.isArray(l.services) ? l.services.join(', ') : (l.service_interest || '');
-      csvLines.push([
-        l.id,
-        new Date(l.created_at).toLocaleString('pt-BR'),
-        escapeCsv(l.name),
-        escapeCsv(l.company),
-        escapeCsv(l.segment),
-        escapeCsv(l.phone),
-        escapeCsv(l.email),
-        escapeCsv(l.instagram || ''),
-        escapeCsv(l.classification || 'Em avaliação'),
-        escapeCsv(l.next_action || 'Conversa de diagnóstico'),
-        escapeCsv(servicesStr),
-        escapeCsv(l.objective || ''),
-        escapeCsv(l.current_marketing || ''),
-        escapeCsv(l.start_timeline || ''),
-        escapeCsv(l.budget_range || ''),
-        escapeCsv(l.additional_notes || l.notes || ''),
-        escapeCsv(l.status),
-        escapeCsv(l.source)
-      ].join(';'));
-    }
-
-    const csvData = BOM + csvLines.join('\r\n');
-    const dateStr = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="leads-agencia-eb-${dateStr}.csv"`);
-    return res.send(csvData);
+    html = html.replace('<body>', `<body>\n${toolbar}`);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
   } catch (err) {
-    console.error('[Export CSV Error]', err);
-    return res.status(500).json({ error: 'Erro ao exportar dados em planilha.' });
+    console.error('[Relatorio View Error]', err);
+    return res.status(500).send('Erro ao renderizar relatório.');
+  }
+});
+
+// Admin Route: Clean print version (without screen toolbar, used for headless PDF compiler)
+app.get('/admin/relatorio-print', async (req, res) => {
+  try {
+    const { rows: leads } = await pool.query('SELECT * FROM eb_leads ORDER BY created_at DESC');
+    const { rows: admins } = await pool.query('SELECT * FROM eb_admins ORDER BY id ASC LIMIT 1');
+    const admin = admins[0] || {};
+    const html = buildReportHtml(leads, admin);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  } catch (err) {
+    console.error('[Relatorio Print Error]', err);
+    return res.status(500).send('Erro ao preparar visualização de impressão.');
   }
 });
 
