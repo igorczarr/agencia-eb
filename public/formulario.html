@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulário de Atendimento &amp; Qualificação · Agência EB</title>
+  <meta name="description" content="Formulário de qualificação estratégica da Agência EB. Conheça as melhores soluções para a imagem, posicionamento e comunicação da sua marca." />
+  <link rel="icon" type="image/png" href="/img/logo-eb.png" />
+
+  <!-- Google Fonts: Montserrat (Modernist Sans) + Lora (Editorial Serif) + Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/formulario.css" />
+</head>
+<body class="form-page">
+
+  <!-- Minimal Topbar -->
+  <header class="form-topbar">
+    <div class="container form-topbar-inner">
+      <a href="/" class="topbar-brand" title="Agência EB · Início">
+        <img src="/img/logo-eb.png" alt="Logo Agência EB" class="topbar-logo" />
+        <div class="topbar-brand-text">
+          <b>AGÊNCIA EB</b>
+          <small>Assessoria de Marketing</small>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="/" class="topbar-back-link">← Voltar ao site</a>
+        <a id="topbar-wa-link" href="https://wa.me/559581060221" target="_blank" rel="noopener noreferrer" class="topbar-wa-pill">
+          <span>WhatsApp Direto ↗</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Section Header & Intro -->
+  <section class="form-header-section">
+    <div class="container form-header-wrap">
+      <div class="form-eyebrow">
+        <span>FORMULÁRIO DE ATENDIMENTO — AGÊNCIA EB</span>
+      </div>
+
+      <h1>Vamos conhecer melhor a sua <em>marca?</em></h1>
+
+      <p class="form-lead-text">
+        Cada negócio possui objetivos e necessidades diferentes. Para entendermos seu momento e identificarmos como a Agência EB pode contribuir, preencha as informações abaixo.
+      </p>
+
+      <p class="form-sub-caption">
+        Nosso objetivo é conhecer sua realidade e avaliar a melhor solução para sua marca com discrição, responsabilidade e planejamento.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Qualification Form -->
+  <main class="form-main-content">
+    <div class="container qualification-layout">
+      <div class="qualification-card-wrapper">
+
+        <!-- Form Feedback Banner -->
+        <div id="form-feedback" class="form-feedback-banner" hidden></div>
+
+        <!-- Form Elements -->
+        <div id="form-card-content">
+          <form id="qualification-form" novalidate>
+
+            <!-- ============================================================
+                 1. INFORMAÇÕES DE CONTATO
+                 ============================================================ -->
+            <div class="form-block">
+              <div class="form-block-head">
+                <span class="block-step-num">01</span>
+                <div class="block-title-wrap">
+                  <h2>Informações de contato</h2>
+                  <p class="block-subtitle">Dados do responsável e canais diretos para retorno consultivo.</p>
+                </div>
+              </div>
+
+              <div class="form-input-grid">
+                <div class="form-field-group">
+                  <label for="q-name">Nome completo *</label>
+                  <input type="text" id="q-name" name="name" placeholder="Ex: Dra. Mariana Vasconcelos" required />
+                </div>
+
+                <div class="form-field-group">
+                  <label for="q-company">Nome da empresa ou marca *</label>
+                  <input type="text" id="q-company" name="company" placeholder="Ex: Clínica Vasconcelos de Dermatologia" required />
+                </div>
+
+                <div class="form-field-group">
+                  <label for="q-segment">Qual é o seu segmento de atuação? *</label>
+                  <input type="text" id="q-segment" name="segment" placeholder="Ex: Saúde / Advocacia / Estética / Varejo" required />
+                </div>
+
+                <div class="form-field-group">
+                  <label for="q-phone">WhatsApp para contato (com DDD) *</label>
+                  <input type="tel" id="q-phone" name="phone" placeholder="(95) 98106-0221" required />
+                </div>
+
+                <div class="form-field-group">
+                  <label for="q-email">E-mail corporativo / principal *</label>
+                  <input type="email" id="q-email" name="email" placeholder="contato@suamarca.com.br" required />
+                </div>
+
+                <div class="form-field-group">
+                  <label for="q-instagram">Instagram ou site da empresa <span class="opt">(opcional)</span></label>
+                  <input type="text" id="q-instagram" name="instagram" placeholder="@suamarca ou https://..." />
+                </div>
+              </div>
+            </div>
+
+            <!-- ============================================================
+                 2. SOBRE SUA NECESSIDADE
+                 ============================================================ -->
+            <div class="form-block">
+              <div class="form-block-head">
+                <span class="block-step-num">02</span>
+                <div class="block-title-wrap">
+                  <h2>Sobre sua necessidade</h2>
+                  <p class="block-subtitle">Identificação dos serviços e do objetivo central da contratação.</p>
+                </div>
+              </div>
+
+              <!-- Pergunta: Serviços -->
+              <div class="question-title">Quais serviços você procura? *</div>
+              <p class="question-hint">Marque todas as opções relevantes para seu momento.</p>
+
+              <div class="options-grid-2">
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Consultoria e estratégia de marketing" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Consultoria e estratégia de marketing</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Posicionamento e planejamento de comunicação" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Posicionamento e planejamento de comunicação</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Identidade visual e design gráfico" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Identidade visual e design gráfico</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Gestão de redes sociais e produção de conteúdo" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Gestão de redes sociais e produção de conteúdo</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Fotografia e produção audiovisual" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Fotografia e produção audiovisual</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Gestão de tráfego pago" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Gestão de tráfego pago</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Cobertura de eventos" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Cobertura de eventos</span>
+                </label>
+
+                <label class="option-card is-checkbox">
+                  <input type="checkbox" name="services" value="Ainda preciso de orientação para identificar a melhor solução." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Ainda preciso de orientação para identificar a melhor solução.</span>
+                </label>
+              </div>
+
+              <!-- Pergunta: Objetivo Principal -->
+              <div class="question-title" style="margin-top:32px;">Qual é o principal objetivo que deseja alcançar? *</div>
+              <p class="question-hint">Selecione o resultado mais importante para sua empresa agora.</p>
+
+              <div class="options-stack">
+                <label class="option-card is-radio">
+                  <input type="radio" name="main_goal" value="Fortalecer a imagem e a credibilidade da marca." checked />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Fortalecer a imagem e a credibilidade da marca.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="main_goal" value="Atrair novos clientes e aumentar as vendas." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Atrair novos clientes e aumentar as vendas.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="main_goal" value="Melhorar a presença nas redes sociais." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Melhorar a presença nas redes sociais.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="main_goal" value="Profissionalizar a comunicação da empresa." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Profissionalizar a comunicação da empresa.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="main_goal" value="Lançar um produto, serviço ou projeto." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Lançar um produto, serviço ou projeto.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="main_goal" value="Desenvolver ou reposicionar a marca." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Desenvolver ou reposicionar a marca.</span>
+                </label>
+              </div>
+
+              <!-- Pergunta: Comunicação Atual -->
+              <div class="question-title" style="margin-top:32px;">Como está a comunicação e o marketing da sua empresa atualmente? *</div>
+              <p class="question-hint">Nos ajuda a entender sua maturidade operacional.</p>
+
+              <div class="options-stack">
+                <label class="option-card is-radio">
+                  <input type="radio" name="current_marketing" value="Ainda não temos uma estratégia estruturada." checked />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Ainda não temos uma estratégia estruturada.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="current_marketing" value="Produzimos conteúdo internamente." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Produzimos conteúdo internamente.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="current_marketing" value="Já contratamos profissionais ou agências." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Já contratamos profissionais ou agências.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="current_marketing" value="Temos uma estrutura de marketing, mas precisamos evoluir." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Temos uma estrutura de marketing, mas precisamos evoluir.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="current_marketing" value="Estamos começando um novo negócio." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Estamos começando um novo negócio.</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- ============================================================
+                 3. VIABILIDADE DO PROJETO
+                 ============================================================ -->
+            <div class="form-block">
+              <div class="form-block-head">
+                <span class="block-step-num">03</span>
+                <div class="block-title-wrap">
+                  <h2>Viabilidade do projeto</h2>
+                  <p class="block-subtitle">Previsão temporal e faixa orçamentária para a assessoria.</p>
+                </div>
+              </div>
+
+              <!-- Prazo de Início -->
+              <div class="question-title">Quando pretende iniciar o projeto? *</div>
+              <p class="question-hint">Indique sua janela de decisão e prioridade.</p>
+
+              <div class="options-grid-2">
+                <label class="option-card is-radio">
+                  <input type="radio" name="start_timeline" value="Imediatamente." checked />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Imediatamente.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="start_timeline" value="Nos próximos 30 dias." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Nos próximos 30 dias.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="start_timeline" value="Entre 1 e 3 meses." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Entre 1 e 3 meses.</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="start_timeline" value="Ainda estou avaliando possibilidades." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Ainda estou avaliando possibilidades.</span>
+                </label>
+              </div>
+
+              <!-- Faixa de Investimento -->
+              <div class="question-title" style="margin-top:32px;">Qual faixa de investimento você considera disponível para este projeto? *</div>
+              <p class="question-hint">Investimento estimado para viabilizar as soluções de forma consistente.</p>
+
+              <div class="options-stack">
+                <label class="option-card is-radio">
+                  <input type="radio" name="budget_range" value="De R$ 3.000 a R$ 6.000" checked />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">De R$ 3.000 a R$ 6.000</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="budget_range" value="De R$ 6.000 a R$ 12.000" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">De R$ 6.000 a R$ 12.000</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="budget_range" value="Acima de R$ 12.000" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Acima de R$ 12.000</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="budget_range" value="Até R$ 3.000" />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Até R$ 3.000</span>
+                </label>
+
+                <label class="option-card is-radio">
+                  <input type="radio" name="budget_range" value="Preciso conhecer as soluções e propostas antes de definir." />
+                  <span class="custom-check"></span>
+                  <span class="option-label-text">Preciso conhecer as soluções e propostas antes de definir.</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- ============================================================
+                 4. INFORMAÇÕES ADICIONAIS
+                 ============================================================ -->
+            <div class="form-block">
+              <div class="form-block-head">
+                <span class="block-step-num">04</span>
+                <div class="block-title-wrap">
+                  <h2>Informações adicionais</h2>
+                  <p class="block-subtitle">Contexto específico, referências ou detalhes importantes.</p>
+                </div>
+              </div>
+
+              <div class="form-field-group full-width">
+                <label for="q-notes">Existe alguma necessidade específica, prazo ou informação importante que gostaria de compartilhar? <span class="opt">(opcional)</span></label>
+                <textarea id="q-notes" name="additional_notes" placeholder="Descreva particularidades do seu momento, campanhas previstas, concorrentes ou objetivos pontuais..."></textarea>
+              </div>
+            </div>
+
+            <!-- Submit Section -->
+            <div class="form-submit-block">
+              <button type="submit" id="submit-btn" class="form-submit-button">
+                <span id="submit-text">ENVIAR SOLICITAÇÃO</span>
+                <span>↗</span>
+              </button>
+              <p class="form-submit-subtext">
+                Após o envio, nossa equipe analisará as informações e entrará em contato para compreender melhor seu projeto e apresentar os próximos passos.
+              </p>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- ============================================================
+             ESTADO DE SUCESSO (QUIET LUXURY)
+             ============================================================ -->
+        <div id="qualification-success" class="qualification-success-state" hidden>
+          <div class="success-monogram">eB</div>
+          <h2>Solicitação registrada com sucesso</h2>
+          <p>
+            Recebemos as informações e o diagnóstico da sua marca. Nossa equipe já foi notificada e analisará seu perfil com discrição, atenção e exclusividade.
+          </p>
+          <p style="font-size:13.5px;color:rgba(17,16,16,0.65);margin-top:-10px;">
+            Entraremos em contato pelo WhatsApp informado. Se desejar, você também pode antecipar a conversa diretamente com nossa direção:
+          </p>
+
+          <div class="success-actions">
+            <a id="success-wa-btn" href="https://wa.me/559581060221" target="_blank" rel="noopener noreferrer" class="success-wa-btn">
+              <span>Iniciar conversa no WhatsApp agora</span>
+              <span>↗</span>
+            </a>
+            <a href="/" class="success-home-link">← Retornar à página inicial</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer" style="padding-top:40px;">
+    <div class="container footer-bottom" style="border-top:1px solid rgba(53,32,25,0.12);padding-top:24px;">
+      <span>© 2026 AGÊNCIA EB · ASSESSORIA DE MARKETING — Todos os direitos reservados.</span>
+      <div class="footer-bottom-links">
+        <a href="/privacidade">Privacidade</a>
+        <span>·</span>
+        <a href="/termos">Termos</a>
+        <span>·</span>
+        <a href="/admin">Painel Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/formulario.js"></script>
+</body>
+</html>

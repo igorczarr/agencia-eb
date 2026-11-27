@@ -41,7 +41,7 @@ async function initDatabase() {
         email VARCHAR(255) UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         is_first_login BOOLEAN NOT NULL DEFAULT TRUE,
-        agency_whatsapp VARCHAR(40) NOT NULL DEFAULT '5511999999999',
+        agency_whatsapp VARCHAR(40) NOT NULL DEFAULT '559581060221',
         whatsapp_template TEXT NOT NULL DEFAULT 'Olá, {nome}! Tudo bem? Aqui é da Agência EB — Assessoria de Marketing. Recebemos sua solicitação de atendimento e gostaríamos de conversar sobre o posicionamento e a comunicação da sua marca ({empresa}). Podemos conversar por aqui?',
         resend_api_key TEXT DEFAULT '',
         resend_from_email VARCHAR(255) DEFAULT 'Agência EB <onboarding@resend.dev>',
@@ -86,6 +86,24 @@ async function initDatabase() {
         is_read BOOLEAN NOT NULL DEFAULT FALSE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+    `);
+
+    // Ensure qualification columns exist on eb_leads
+    await client.query(`
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS instagram VARCHAR(180) DEFAULT '';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS services JSONB DEFAULT '[]'::jsonb;
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS current_marketing TEXT DEFAULT '';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS start_timeline VARCHAR(100) DEFAULT '';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS budget_range VARCHAR(100) DEFAULT '';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS additional_notes TEXT DEFAULT '';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS classification VARCHAR(50) DEFAULT 'Em avaliação';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS next_action VARCHAR(120) DEFAULT 'Conversa de diagnóstico';
+      ALTER TABLE eb_leads ADD COLUMN IF NOT EXISTS answers JSONB DEFAULT '{}'::jsonb;
+    `);
+
+    // Ensure agency whatsapp is up to date in admins table
+    await client.query(`
+      UPDATE eb_admins SET agency_whatsapp = '559581060221' WHERE agency_whatsapp = '5511999999999' OR agency_whatsapp IS NULL;
     `);
 
     // Check if an admin record already exists

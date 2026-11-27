@@ -108,16 +108,52 @@ function buildWhatsAppUrl(lead, templateStr) {
     'Olá, {nome}! Tudo bem? Aqui é da Agência EB — Assessoria de Marketing. Recebemos sua solicitação de atendimento e gostaríamos de conversar sobre o posicionamento e a comunicação da sua marca ({empresa}). Podemos conversar por aqui?';
   const tpl = templateStr || defaultTpl;
   const companyOrSegment = lead.company ? `${lead.company} · ${lead.segment}` : lead.segment || 'sua marca';
+  const servicesFormatted = Array.isArray(lead.services) && lead.services.length > 0 
+    ? lead.services.slice(0, 3).join(', ') 
+    : (lead.service_interest || 'Assessoria de Marketing');
   const msg = tpl
     .replace(/\{nome\}/gi, lead.name || '')
     .replace(/\{empresa\}/gi, companyOrSegment)
     .replace(/\{segmento\}/gi, lead.segment || '')
-    .replace(/\{servico\}/gi, lead.service_interest || 'Assessoria de Marketing');
+    .replace(/\{servico\}/gi, servicesFormatted)
+    .replace(/\{prazo\}/gi, lead.start_timeline || 'em breve');
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
 }
 
+// --- Commercial Qualification & Lead Scoring Helper ---
+function qualifyCommercialLead({ services, objective, currentMarketing, startTimeline, budgetRange }) {
+  const isUrgent = (startTimeline === 'Imediatamente.' || startTimeline === 'Nos próximos 30 dias.');
+  const isHighBudget = (
+    budgetRange === 'De R$ 3.000 a R$ 6.000' ||
+    budgetRange === 'De R$ 6.000 a R$ 12.000' ||
+    budgetRange === 'Acima de R$ 12.000'
+  );
+  const isLowBudget = (budgetRange === 'Até R$ 3.000');
+  const isUndecidedBudget = (budgetRange === 'Preciso conhecer as soluções e propostas antes de definir.');
+  const isUndecidedTimeline = (startTimeline === 'Ainda estou avaliando possibilidades.');
+
+  if (isUrgent && isHighBudget) {
+    return {
+      classification: 'Prioritário',
+      nextAction: 'Contato comercial direto'
+    };
+  }
+
+  if (isUndecidedTimeline && (isUndecidedBudget || isLowBudget)) {
+    return {
+      classification: 'Nutrição',
+      nextAction: 'Acompanhamento comercial'
+    };
+  }
+
+  return {
+    classification: 'Em avaliação',
+    nextAction: 'Conversa de diagnóstico'
+  };
+}
+
 // --- Helper: Send Resend Email Notification to Admin ---
-async function sendLeadNotificationViaResend(lead, baseUrl = 'http://localhost:3000') {
+async function sendLeadNotificationViaResend(lead, baseUrl = 'http://localhost:3040') {
   const { rows: admins } = await pool.query('SELECT * FROM eb_admins ORDER BY id ASC LIMIT 1');
   const admin = admins[0] || {};
 
@@ -127,7 +163,17 @@ async function sendLeadNotificationViaResend(lead, baseUrl = 'http://localhost:3
   const whatsappUrl = buildWhatsAppUrl(lead, admin.whatsapp_template);
   const adminDashUrl = `${baseUrl}/admin`;
 
-  const emailSubject = `Novo Lead · ${lead.name} (${lead.segment || 'Diagnóstico de Marca'}) — Agência EB`;
+  const isQualification = lead.source === 'Formulário de Qualificação Comercial';
+  const classColor = lead.classification === 'Prioritário' ? '#B8860B' : lead.classification === 'Nutrição' ? '#71717A' : '#352019';
+
+  const emailSubject = isQualification
+    ? `[${(lead.classification || 'QUALIFICAÇÃO').toUpperCase()}] Nova Avaliação: ${lead.name} · ${lead.company || lead.segment} — Agência EB`
+    : `Novo Lead · ${lead.name} (${lead.segment || 'Diagnóstico de Marca'}) — Agência EB`;
+
+  const servicesHtml = Array.isArray(lead.services) && lead.services.length > 0
+    ? lead.services.map((s) => `<li style="margin-bottom:4px;color:#111010;">${s}</li>`).join('')
+    : `<span style="color:#111010;">${lead.service_interest || 'Diagnóstico & Estratégia'}</span>`;
+
   const emailHtml = `
   <!DOCTYPE html>
   <html lang="pt-BR">
@@ -143,44 +189,84 @@ async function sendLeadNotificationViaResend(lead, baseUrl = 'http://localhost:3
             <tr>
               <td style="background-color:#352019;padding:28px 36px;color:#F7F5F2;">
                 <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#D4B996;margin-bottom:6px;">AGÊNCIA EB · ASSESSORIA DE MARKETING</div>
-                <h1 style="margin:0;font-size:22px;font-weight:500;letter-spacing:-0.02em;color:#F7F5F2;">Novo Lead Solicita Atendimento</h1>
+                <h1 style="margin:0;font-size:22px;font-weight:500;letter-spacing:-0.02em;color:#F7F5F2;">
+                  ${isQualification ? 'Diagnóstico Comercial de Marca' : 'Novo Lead Solicita Atendimento'}
+                </h1>
+                ${lead.classification ? `
+                <div style="margin-top:12px;">
+                  <span style="display:inline-block;background-color:${classColor};color:#FFFFFF;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
+                    CLASSIFICAÇÃO: ${lead.classification}
+                  </span>
+                  <span style="display:inline-block;margin-left:8px;font-size:12px;color:#F6EBDA;">
+                    Próxima ação: <strong>${lead.next_action || 'Conversa de diagnóstico'}</strong>
+                  </span>
+                </div>` : ''}
               </td>
             </tr>
             <tr>
               <td style="padding:32px 36px;">
                 <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:rgba(17,16,16,0.75);">
-                  Um novo potencial cliente acaba de preencher o diagnóstico de posicionamento na Landing Page da <strong>Agência EB</strong>. Confira os dados abaixo ou inicie o atendimento imediato pelo WhatsApp:
+                  ${isQualification 
+                    ? `Um novo diagnóstico comercial de alta relevância foi preenchido por <strong>${lead.name}</strong> para a marca <strong>${lead.company || lead.segment}</strong>.` 
+                    : `Um novo potencial cliente acaba de preencher o diagnóstico de posicionamento na Landing Page da <strong>Agência EB</strong>.`}
                 </p>
 
                 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:28px;background-color:#F7F5F2;border:1px solid rgba(17,16,16,0.12);">
                   <tr>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);width:34%;">Nome</td>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;font-weight:600;color:#111010;">${lead.name}</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);width:34%;">Nome completo</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;font-weight:600;color:#111010;">${lead.name}</td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);">WhatsApp</td>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;font-weight:600;color:#352019;">${lead.phone}</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">WhatsApp</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;font-weight:600;color:#352019;">${lead.phone}</td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);">E-mail</td>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.email}</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">E-mail</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.email}</td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);">Segmento</td>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.segment || 'Não informado'}</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Empresa / Marca</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.company || 'Não informada'}</td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);">Marca / Clínica / Empresa</td>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.company || 'Não informada'}</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Segmento</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.segment || 'Não informado'}</td>
+                  </tr>
+                  ${lead.instagram ? `
+                  <tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Instagram / Site</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.instagram}</td>
+                  </tr>` : ''}
+                  <tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Serviços Procurados</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:13px;line-height:1.5;">
+                      <ul style="margin:0;padding-left:18px;">${servicesHtml}</ul>
+                    </td>
                   </tr>
                   <tr>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);">Solução de Interesse</td>
-                    <td style="padding:12px 16px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.service_interest || 'Diagnóstico & Estratégia'}</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Principal Objetivo</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.objective || 'Não informado'}</td>
                   </tr>
+                  ${lead.current_marketing ? `
                   <tr>
-                    <td style="padding:12px 16px;font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(17,16,16,0.6);">Objetivos & Contexto</td>
-                    <td style="padding:12px 16px;font-size:14px;line-height:1.5;color:#111010;">${lead.objective || 'Solicitou contato consultivo com a equipe da Agência EB.'}</td>
-                  </tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Marketing Atual</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;color:#111010;">${lead.current_marketing}</td>
+                  </tr>` : ''}
+                  ${lead.start_timeline ? `
+                  <tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Previsão de Início</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;font-weight:600;color:#111010;">${lead.start_timeline}</td>
+                  </tr>` : ''}
+                  ${lead.budget_range ? `
+                  <tr>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Investimento Previsto</td>
+                    <td style="padding:10px 14px;border-bottom:1px solid rgba(17,16,16,0.1);font-size:14px;font-weight:600;color:#352019;">${lead.budget_range}</td>
+                  </tr>` : ''}
+                  ${lead.additional_notes ? `
+                  <tr>
+                    <td style="padding:10px 14px;font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(17,16,16,0.6);">Notas Adicionais</td>
+                    <td style="padding:10px 14px;font-size:13px;line-height:1.5;color:#111010;">${lead.additional_notes}</td>
+                  </tr>` : ''}
                 </table>
 
                 <table width="100%" cellpadding="0" cellspacing="0">
@@ -485,10 +571,10 @@ app.put('/api/auth/credentials', requireAuth, async (req, res) => {
 app.get('/api/public/config', async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT agency_whatsapp FROM eb_admins ORDER BY id ASC LIMIT 1');
-    const agencyWhatsapp = rows[0]?.agency_whatsapp || '5511999999999';
+    const agencyWhatsapp = rows[0]?.agency_whatsapp || '559581060221';
     return res.json({ agencyWhatsapp });
   } catch (err) {
-    return res.json({ agencyWhatsapp: '5511999999999' });
+    return res.json({ agencyWhatsapp: '559581060221' });
   }
 });
 
@@ -539,10 +625,121 @@ app.post('/api/leads', async (req, res) => {
   }
 });
 
+// Public endpoint: Complete Commercial Qualification Form (Formulário de Atendimento & Qualificação Comercial)
+app.post('/api/leads/qualification', async (req, res) => {
+  try {
+    const {
+      name,
+      company,
+      segment,
+      phone,
+      email,
+      instagram,
+      services,
+      objective,
+      currentMarketing,
+      startTimeline,
+      budgetRange,
+      additionalNotes
+    } = req.body;
+
+    const cleanName = String(name || '').trim();
+    const cleanCompany = String(company || '').trim();
+    const cleanSegment = String(segment || 'Geral').trim();
+    const cleanPhone = String(phone || '').trim();
+    const cleanEmail = String(email || '').trim() || `${cleanName.toLowerCase().replace(/\s+/g, '.') || 'contato'}@cliente.eb`;
+    const cleanInstagram = String(instagram || '').trim();
+    const servicesList = Array.isArray(services) ? services : (services ? [services] : []);
+    const cleanObjective = String(objective || '').trim();
+    const cleanCurrentMarketing = String(currentMarketing || '').trim();
+    const cleanStartTimeline = String(startTimeline || '').trim();
+    const cleanBudgetRange = String(budgetRange || '').trim();
+    const cleanNotes = String(additionalNotes || '').trim();
+
+    if (!cleanName || !cleanPhone || !cleanCompany) {
+      return res.status(400).json({
+        error: 'Por favor, preencha seu nome, nome da empresa/marca e WhatsApp para registrarmos sua avaliação.'
+      });
+    }
+
+    // Commercial Qualification Engine (Prioritário, Em avaliação, Nutrição)
+    const { classification, nextAction } = qualifyCommercialLead({
+      services: servicesList,
+      objective: cleanObjective,
+      currentMarketing: cleanCurrentMarketing,
+      startTimeline: cleanStartTimeline,
+      budgetRange: cleanBudgetRange
+    });
+
+    const primaryService = servicesList.length > 0 ? servicesList.join(', ') : 'Diagnóstico Estratégico';
+
+    const { rows } = await pool.query(
+      `INSERT INTO eb_leads (
+        name, email, phone, segment, company, service_interest, objective,
+        instagram, services, current_marketing, start_timeline, budget_range,
+        additional_notes, classification, next_action, source, status, answers
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11, $12,
+        $13, $14, $15, 'Formulário de Qualificação Comercial', 'novo', $16
+      ) RETURNING *`,
+      [
+        cleanName,
+        cleanEmail,
+        cleanPhone,
+        cleanSegment,
+        cleanCompany,
+        primaryService,
+        cleanObjective,
+        cleanInstagram,
+        JSON.stringify(servicesList),
+        cleanCurrentMarketing,
+        cleanStartTimeline,
+        cleanBudgetRange,
+        cleanNotes,
+        classification,
+        nextAction,
+        JSON.stringify(req.body)
+      ]
+    );
+
+    const lead = rows[0];
+    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = req.get('host') || `localhost:${PORT}`;
+    const baseUrl = `${protocol}://${host}`;
+
+    // Send Resend email notification
+    await sendLeadNotificationViaResend(lead, baseUrl);
+
+    // Direct WhatsApp redirect link to Agência EB
+    const { rows: adminRows } = await pool.query('SELECT agency_whatsapp FROM eb_admins ORDER BY id ASC LIMIT 1');
+    const agencyWa = adminRows[0]?.agency_whatsapp || '559581060221';
+    const waText = encodeURIComponent(
+      `Olá, Emilly Brito! Acabei de enviar o formulário de qualificação da minha marca (${cleanCompany}) para a Agência EB. Gostaria de dar continuidade ao alinhamento.`
+    );
+    const directAgencyWaUrl = `https://wa.me/${agencyWa}?text=${waText}`;
+
+    return res.status(201).json({
+      message: 'Diagnóstico comercial registrado com sucesso. Nossa equipe analisará seu perfil com discrição e entrará em contato.',
+      lead: {
+        id: lead.id,
+        name: lead.name,
+        company: lead.company,
+        classification: lead.classification,
+        next_action: lead.next_action
+      },
+      directAgencyWaUrl
+    });
+  } catch (err) {
+    console.error('[Qualification Lead Error]', err);
+    return res.status(500).json({ error: 'Erro ao registrar diagnóstico comercial. Tente novamente.' });
+  }
+});
+
 // Admin endpoint: List all leads + stats + WhatsApp deep-links
 app.get('/api/leads', requireAuth, async (req, res) => {
   try {
-    const { status, segment, search } = req.query;
+    const { status, segment, classification, search } = req.query;
     const conditions = [];
     const params = [];
 
@@ -554,10 +751,14 @@ app.get('/api/leads', requireAuth, async (req, res) => {
       params.push(segment);
       conditions.push(`segment = $${params.length}`);
     }
+    if (classification && classification !== 'todos') {
+      params.push(classification);
+      conditions.push(`classification = $${params.length}`);
+    }
     if (search && String(search).trim() !== '') {
       params.push(`%${String(search).trim()}%`);
       conditions.push(
-        `(name ILIKE $${params.length} OR email ILIKE $${params.length} OR phone ILIKE $${params.length} OR company ILIKE $${params.length} OR objective ILIKE $${params.length})`
+        `(name ILIKE $${params.length} OR email ILIKE $${params.length} OR phone ILIKE $${params.length} OR company ILIKE $${params.length} OR objective ILIKE $${params.length} OR service_interest ILIKE $${params.length})`
       );
     }
 
@@ -575,6 +776,9 @@ app.get('/api/leads', requireAuth, async (req, res) => {
         COUNT(*) FILTER (WHERE status = 'qualificado')::int AS qualificados,
         COUNT(*) FILTER (WHERE status = 'convertido')::int AS convertidos,
         COUNT(*) FILTER (WHERE status = 'arquivado')::int AS arquivados,
+        COUNT(*) FILTER (WHERE classification = 'Prioritário')::int AS prioritarios,
+        COUNT(*) FILTER (WHERE classification = 'Em avaliação')::int AS em_avaliacao,
+        COUNT(*) FILTER (WHERE classification = 'Nutrição')::int AS nutricao,
         COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS ultimos_7_dias
       FROM eb_leads
     `);
@@ -595,12 +799,85 @@ app.get('/api/leads', requireAuth, async (req, res) => {
         qualificados: 0,
         convertidos: 0,
         arquivados: 0,
+        prioritarios: 0,
+        em_avaliacao: 0,
+        nutricao: 0,
         ultimos_7_dias: 0
       }
     });
   } catch (err) {
     console.error('[Get Leads Error]', err);
     return res.status(500).json({ error: 'Erro ao carregar lista de leads.' });
+  }
+});
+
+// Admin endpoint: Export Leads to CSV / Spreadsheet (UTF-8 Excel compatible)
+app.get('/api/leads/export/csv', requireAuth, async (req, res) => {
+  try {
+    const { rows: leads } = await pool.query('SELECT * FROM eb_leads ORDER BY created_at DESC');
+
+    const BOM = '\uFEFF';
+    const headers = [
+      'ID',
+      'Data de Registro',
+      'Nome Completo',
+      'Empresa / Marca',
+      'Segmento',
+      'WhatsApp',
+      'E-mail',
+      'Instagram / Site',
+      'Classificação Comercial',
+      'Próxima Ação Recomendada',
+      'Serviços Procurados',
+      'Principal Objetivo',
+      'Marketing Atual',
+      'Previsão de Início',
+      'Faixa de Investimento',
+      'Informações Adicionais',
+      'Status no Funil',
+      'Origem do Contato'
+    ];
+
+    const escapeCsv = (val) => {
+      if (val === null || val === undefined) return '""';
+      let str = Array.isArray(val) ? val.join('; ') : String(val);
+      str = str.replace(/"/g, '""').replace(/\r?\n/g, ' ');
+      return `"${str}"`;
+    };
+
+    const csvLines = [headers.map(escapeCsv).join(';')];
+    for (const l of leads) {
+      const servicesStr = Array.isArray(l.services) ? l.services.join(', ') : (l.service_interest || '');
+      csvLines.push([
+        l.id,
+        new Date(l.created_at).toLocaleString('pt-BR'),
+        escapeCsv(l.name),
+        escapeCsv(l.company),
+        escapeCsv(l.segment),
+        escapeCsv(l.phone),
+        escapeCsv(l.email),
+        escapeCsv(l.instagram || ''),
+        escapeCsv(l.classification || 'Em avaliação'),
+        escapeCsv(l.next_action || 'Conversa de diagnóstico'),
+        escapeCsv(servicesStr),
+        escapeCsv(l.objective || ''),
+        escapeCsv(l.current_marketing || ''),
+        escapeCsv(l.start_timeline || ''),
+        escapeCsv(l.budget_range || ''),
+        escapeCsv(l.additional_notes || l.notes || ''),
+        escapeCsv(l.status),
+        escapeCsv(l.source)
+      ].join(';'));
+    }
+
+    const csvData = BOM + csvLines.join('\r\n');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="leads-agencia-eb-${dateStr}.csv"`);
+    return res.send(csvData);
+  } catch (err) {
+    console.error('[Export CSV Error]', err);
+    return res.status(500).json({ error: 'Erro ao exportar dados em planilha.' });
   }
 });
 
@@ -716,6 +993,18 @@ app.post('/api/notifications/read-all', requireAuth, async (req, res) => {
 
 app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+app.get('/formulario', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'formulario.html'));
+});
+
+app.get('/atendimento', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'formulario.html'));
+});
+
+app.get('/qualificacao', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'formulario.html'));
 });
 
 app.get('/privacidade', (req, res) => {

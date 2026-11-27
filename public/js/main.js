@@ -171,14 +171,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (local.length === 10) {
       return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
     }
-    return rawDigits;
+    return `(95) 8106-0221`;
   }
 
   // 9. Apply WhatsApp number to all Service links (#servicos) and direct CTAs
-  let agencyWhatsapp = '5511999999999';
+  let agencyWhatsapp = '559581060221';
 
   function updateAllWhatsAppLinks(waNumber) {
-    const cleanNum = String(waNumber || '5511999999999').replace(/\D/g, '') || '5511999999999';
+    const cleanNum = String(waNumber || '559581060221').replace(/\D/g, '') || '559581060221';
     const displayNum = formatPhoneDisplay(cleanNum);
 
     document.querySelectorAll('[data-whatsapp-service]').forEach((el) => {

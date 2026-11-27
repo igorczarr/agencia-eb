@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (setName) setName.value = admin.name || '';
     if (setEmail) setEmail.value = admin.email || '';
-    if (setAgencyWa) setAgencyWa.value = admin.agency_whatsapp || '5511999999999';
+    if (setAgencyWa) setAgencyWa.value = admin.agency_whatsapp || '559581060221';
     if (setWaTpl) setWaTpl.value = admin.whatsapp_template || '';
     if (setNotifEmail) setNotifEmail.value = admin.notification_email || admin.email || '';
     if (setResendFrom) setResendFrom.value = admin.resend_from_email || 'Agência EB <onboarding@resend.dev>';
@@ -198,20 +198,22 @@ document.addEventListener('DOMContentLoaded', () => {
   async function loadLeads() {
     const status = document.getElementById('filter-status')?.value || 'todos';
     const segment = document.getElementById('filter-segment')?.value || 'todos';
+    const classification = document.getElementById('filter-classification')?.value || 'todos';
     const search = document.getElementById('filter-search')?.value.trim() || '';
 
-    const qs = new URLSearchParams({ status, segment, search });
+    const qs = new URLSearchParams({ status, segment, classification, search });
     const data = await apiFetch(`/api/leads?${qs.toString()}`);
     allLeads = data.leads || [];
     const stats = data.stats || {};
 
     // Update KPIs
-    document.getElementById('kpi-total').textContent = stats.total || 0;
-    document.getElementById('kpi-week').textContent = `${stats.ultimos_7_dias || 0} nos últimos 7 dias`;
-    document.getElementById('kpi-novos').textContent = stats.novos || 0;
-    document.getElementById('kpi-atendimento').textContent = stats.em_atendimento || 0;
-    document.getElementById('kpi-convertidos').textContent = (stats.qualificados || 0) + (stats.convertidos || 0);
-    document.getElementById('nav-leads-badge').textContent = stats.novos || stats.total || 0;
+    if (document.getElementById('kpi-total')) document.getElementById('kpi-total').textContent = stats.total || 0;
+    if (document.getElementById('kpi-prioritarios')) document.getElementById('kpi-prioritarios').textContent = stats.prioritarios || 0;
+    if (document.getElementById('kpi-week')) document.getElementById('kpi-week').textContent = `${stats.ultimos_7_dias || 0} nos últimos 7 dias`;
+    if (document.getElementById('kpi-novos')) document.getElementById('kpi-novos').textContent = stats.novos || 0;
+    if (document.getElementById('kpi-atendimento')) document.getElementById('kpi-atendimento').textContent = stats.em_atendimento || 0;
+    if (document.getElementById('kpi-convertidos')) document.getElementById('kpi-convertidos').textContent = (stats.qualificados || 0) + (stats.convertidos || 0);
+    if (document.getElementById('nav-leads-badge')) document.getElementById('nav-leads-badge').textContent = stats.novos || stats.total || 0;
 
     renderLeadsList(allLeads);
   }
@@ -231,24 +233,50 @@ document.addEventListener('DOMContentLoaded', () => {
     leads.forEach((lead) => {
       const card = document.createElement('article');
       card.className = 'lead-item';
+
+      const classType = lead.classification || 'Em avaliação';
+      const classPillClass = classType === 'Prioritário' ? 'class-pill-prioritario' : classType === 'Nutrição' ? 'class-pill-nutricao' : 'class-pill-avaliacao';
+
+      // Parse services chips
+      let servicesArray = [];
+      if (Array.isArray(lead.services)) {
+        servicesArray = lead.services;
+      } else if (typeof lead.services === 'string' && lead.services.startsWith('[')) {
+        try { servicesArray = JSON.parse(lead.services); } catch (e) {}
+      } else if (lead.service_interest) {
+        servicesArray = [lead.service_interest];
+      }
+
+      const servicesChipsHtml = servicesArray.slice(0, 3).map((s) => `<span class="service-mini-chip">${escapeHtml(s)}</span>`).join('');
+      const moreServicesCount = servicesArray.length > 3 ? `<span class="service-mini-chip">+${servicesArray.length - 3}</span>` : '';
+
       card.innerHTML = `
         <div class="lead-main-info">
-          <div class="lead-meta-top">
+          <div class="lead-meta-top" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="class-pill ${classPillClass}">★ ${escapeHtml(classType)}</span>
             <span class="status-pill status-${lead.status}">${statusLabel(lead.status)}</span>
-            <span class="segment-tag">${lead.segment || 'Geral'}</span>
+            <span class="segment-tag">${escapeHtml(lead.segment || 'Geral')}</span>
           </div>
           <h3 class="lead-name-title">${escapeHtml(lead.name)}</h3>
-          <span class="lead-company-sub">${escapeHtml(lead.company || 'Marca / Clínica não informada')}</span>
+          <span class="lead-company-sub"><strong>${escapeHtml(lead.company || 'Marca / Empresa não informada')}</strong></span>
+          ${lead.next_action ? `<div style="margin-top:4px;"><span class="next-action-tag">Ação: ${escapeHtml(lead.next_action)}</span></div>` : ''}
         </div>
 
         <div class="lead-contact-col">
           <span class="lead-phone-strong">WhatsApp: ${escapeHtml(lead.phone)}</span>
           <span>${escapeHtml(lead.email)}</span>
+          ${lead.instagram ? `<small style="color:var(--text-muted);display:block;margin-top:2px;">${escapeHtml(lead.instagram)}</small>` : ''}
         </div>
 
         <div class="lead-service-col">
           <strong>${escapeHtml(lead.service_interest || 'Diagnóstico & Estratégia')}</strong>
-          <span class="lead-date">Capturado em ${formatDate(lead.created_at)}</span>
+          <div class="lead-services-chips">
+            ${servicesChipsHtml} ${moreServicesCount}
+          </div>
+          <div style="margin-top:6px;font-size:0.75rem;color:var(--text-muted);">
+            ${lead.budget_range ? `<span>Investimento: <strong>${escapeHtml(lead.budget_range)}</strong></span> · ` : ''}
+            <span>${formatDate(lead.created_at)}</span>
+          </div>
         </div>
 
         <div class="lead-actions-col">
@@ -264,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>↗</span>
           </a>
           <button type="button" class="btn btn-secondary js-open-lead" data-id="${lead.id}">
-            <span>Detalhes</span>
+            <span>Ver Diagnóstico</span>
           </button>
         </div>
       `;
@@ -348,14 +376,67 @@ document.addEventListener('DOMContentLoaded', () => {
   const leadModal = document.getElementById('lead-modal');
   function openLeadModal(lead) {
     activeLead = lead;
-    document.getElementById('modal-lead-segment').textContent = lead.segment || 'LEAD AGÊNCIA EB';
+
+    const classType = lead.classification || 'Em avaliação';
+    const classEl = document.getElementById('modal-lead-classification');
+    if (classEl) {
+      classEl.textContent = `★ ${classType.toUpperCase()}`;
+      classEl.className = `class-pill ${classType === 'Prioritário' ? 'class-pill-prioritario' : classType === 'Nutrição' ? 'class-pill-nutricao' : 'class-pill-avaliacao'}`;
+    }
+
+    const nextActionEl = document.getElementById('modal-lead-next-action');
+    if (nextActionEl) {
+      nextActionEl.textContent = `Próxima Ação: ${lead.next_action || 'Conversa de diagnóstico'}`;
+    }
+
+    const sourceEl = document.getElementById('modal-lead-source');
+    if (sourceEl) {
+      sourceEl.textContent = lead.source || 'Formulário de Atendimento';
+    }
+
     document.getElementById('modal-lead-name').textContent = lead.name;
     document.getElementById('modal-lead-phone').textContent = lead.phone;
     document.getElementById('modal-lead-email').textContent = lead.email;
     document.getElementById('modal-lead-company').textContent = lead.company || 'Não informada';
-    document.getElementById('modal-lead-service').textContent = lead.service_interest || 'Diagnóstico & Estratégia';
+    document.getElementById('modal-lead-segment').textContent = lead.segment || 'Geral';
+    document.getElementById('modal-lead-instagram').textContent = lead.instagram || 'Não informado';
+    document.getElementById('modal-lead-timeline').textContent = lead.start_timeline || 'Não informado';
+    document.getElementById('modal-lead-budget').textContent = lead.budget_range || 'Não informado';
+    document.getElementById('modal-lead-marketing').textContent = lead.current_marketing || 'Não informado';
+
+    // Parse services list
+    let servicesArray = [];
+    if (Array.isArray(lead.services)) {
+      servicesArray = lead.services;
+    } else if (typeof lead.services === 'string' && lead.services.startsWith('[')) {
+      try { servicesArray = JSON.parse(lead.services); } catch (e) {}
+    } else if (lead.service_interest) {
+      servicesArray = [lead.service_interest];
+    }
+
+    const servicesListEl = document.getElementById('modal-lead-services-list');
+    if (servicesListEl) {
+      if (servicesArray.length > 0) {
+        servicesListEl.innerHTML = `<ul style="margin:0;padding-left:18px;">${servicesArray.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`;
+      } else {
+        servicesListEl.textContent = lead.service_interest || 'Diagnóstico Estratégico';
+      }
+    }
+
     document.getElementById('modal-lead-objective').textContent =
-      lead.objective || 'O cliente não descreveu objetivos adicionais no campo aberto.';
+      lead.objective || 'O cliente não descreveu objetivos específicos.';
+
+    const clientNotesBox = document.getElementById('modal-lead-notes-client-box');
+    const clientNotes = document.getElementById('modal-lead-notes-client');
+    if (clientNotesBox && clientNotes) {
+      if (lead.additional_notes) {
+        clientNotes.textContent = lead.additional_notes;
+        clientNotesBox.hidden = false;
+      } else {
+        clientNotesBox.hidden = true;
+      }
+    }
+
     document.getElementById('modal-lead-status').value = lead.status || 'novo';
     document.getElementById('modal-lead-notes').value = lead.notes || '';
     document.getElementById('modal-wa-btn').href = lead.whatsapp_url;
@@ -431,6 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Filters Listeners
+  document.getElementById('filter-classification')?.addEventListener('change', loadLeads);
   document.getElementById('filter-status')?.addEventListener('change', loadLeads);
   document.getElementById('filter-segment')?.addEventListener('change', loadLeads);
   let searchTimer = null;

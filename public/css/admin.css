@@ -1210,3 +1210,67 @@ h2 em {
   flex-wrap: wrap;
   gap: 0.65rem;
 }
+
+/* ==========================================================================
+   QUALIFICAÇÃO COMERCIAL & CLASSIFICAÇÃO DE LEADS
+   ========================================================================== */
+
+.class-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.65rem;
+  border-radius: 2px;
+}
+
+.class-pill-prioritario {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+}
+
+.class-pill-avaliacao {
+  background-color: #F6EBDA;
+  color: #352019;
+  border: 1px solid #D4B996;
+}
+
+.class-pill-nutricao {
+  background-color: #F3F4F6;
+  color: #4B5563;
+  border: 1px solid #D1D5DB;
+}
+
+.next-action-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+  background-color: rgba(53, 32, 25, 0.06);
+  padding: 0.15rem 0.5rem;
+  border-radius: 2px;
+  font-weight: 500;
+}
+
+.lead-services-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.service-mini-chip {
+  display: inline-block;
+  font-size: 0.65rem;
+  background-color: #F7F5F2;
+  color: var(--text);
+  padding: 2px 7px;
+  border: 1px solid rgba(53, 32, 25, 0.1);
+  border-radius: 2px;
+}
+
